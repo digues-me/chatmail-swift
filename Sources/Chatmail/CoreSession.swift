@@ -51,7 +51,7 @@ struct ProcessHandle: @unchecked Sendable {
 /// Short-lived accounts session for app extensions (such as the Notification Service Extension).
 /// Uses `dc_jsonrpc_blocking_call` with no persistent reader thread and frees both the JSON-RPC
 /// instance and the accounts manager (`dc_accounts_unref`) when `close()` finishes, so SQLite
-/// WAL/SHM handles are never left open while iOS suspends the extension.
+/// WAL/SHM handles are released once core tasks finish.
 public final class EphemeralCoreSession: CoreClient, Sendable {
     private struct State {
         var rpc: ProcessHandle?
@@ -161,12 +161,12 @@ public final class EphemeralCoreSession: CoreClient, Sendable {
         let once = OnceContinuation()
         let data: Data = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                once.store(continuation)
                 if Task.isCancelled {
                     self.finishCall()
-                    continuation.resume(throwing: CancellationError())
+                    once.resume(with: .failure(CancellationError()))
                     return
                 }
-                once.store(continuation)
                 DispatchQueue.global(qos: .userInitiated).async {
                     let pointer = dc_jsonrpc_blocking_call(acquired.rpc.pointer, json)
                     let result: Result<Data, any Error>

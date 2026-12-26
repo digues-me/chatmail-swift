@@ -293,3 +293,20 @@ private actor ScriptedEvents: CoreClient {
         _ = try await reader.client.getAllAccountIds()
     }
 }
+
+@Test func ephemeralCoreSessionClosesCleanlyAfterCancelledRequest() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("chatmail-ephemeral-cancel-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let writer = try EphemeralCoreSession(directory: directory, writable: true)
+    await writer.close()
+
+    let session = try EphemeralCoreSession(directory: directory, writable: false)
+    let task = Task {
+        try await session.client.request("background_fetch", [5.0], as: Int?.self)
+    }
+    task.cancel()
+    await #expect(throws: CancellationError.self) {
+        _ = try await task.value
+    }
+    await session.close()
+}
