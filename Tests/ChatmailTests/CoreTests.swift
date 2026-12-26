@@ -274,3 +274,22 @@ private actor ScriptedEvents: CoreClient {
     #expect(events[1].msgId == 99)
     #expect(events[1].realtimeData == nil)
 }
+
+@Test func ephemeralCoreSessionOpensReadOnlyAndClosesCleanly() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("chatmail-ephemeral-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // Seed an accounts directory once, then reopen it read-only as the NSE does.
+    let writer = try EphemeralCoreSession(directory: directory, writable: true)
+    let initialIds = try await writer.client.getAllAccountIds()
+    #expect(initialIds.isEmpty)
+    await writer.close()
+
+    let reader = try EphemeralCoreSession(directory: directory, writable: false)
+    let readIds = try await reader.client.getAllAccountIds()
+    #expect(readIds.isEmpty)
+    await reader.close()
+
+    await #expect(throws: CoreError.self) {
+        _ = try await reader.client.getAllAccountIds()
+    }
+}

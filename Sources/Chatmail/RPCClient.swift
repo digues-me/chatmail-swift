@@ -21,7 +21,7 @@ public protocol CoreClient: Sendable {
                                           as: R.Type) async throws -> R
 }
 
-private struct Request: Encodable {
+struct Request: Encodable {
     let id: Int
     let method: String
     let params: [any Encodable & Sendable]
@@ -39,7 +39,7 @@ private struct Request: Encodable {
 }
 
 private struct ResponseID: Decodable { let id: Int }
-private struct Response<R: Decodable>: Decodable {
+struct Response<R: Decodable>: Decodable {
     let result: R
 
     enum Keys: CodingKey { case result, error }
