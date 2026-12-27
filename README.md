@@ -9,7 +9,7 @@ iOS 26 or macOS 15 (arm64), Swift 6.2. Core v2.69.0 (`189c007`).
 ## Use
 
 ```swift
-.package(url: "https://github.com/mguellsegarra/chatmail-swift", from: "0.1.0")
+.package(url: "https://github.com/digues-me/chatmail-swift", from: "0.1.0")
 // target dependency: .product(name: "Chatmail", package: "chatmail-swift")
 ```
 
