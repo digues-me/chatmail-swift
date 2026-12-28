@@ -4,7 +4,7 @@ Swift client for [chatmail core](https://github.com/chatmail/core) (Delta Chat).
 `deltachat-rpc-server`, in-process through the core's C FFI (`dc_jsonrpc_*`), so it works on iOS, where apps
 can't spawn processes, and on macOS.
 
-iOS 26 or macOS 15 (arm64), Swift 6.2. Core v2.69.0 (`189c007`).
+iOS 26 or macOS 15 (arm64), Swift 6.2. Core v2.73.0 (`2ff20ff`).
 
 ## Use
 
