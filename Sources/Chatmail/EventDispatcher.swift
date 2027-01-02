@@ -162,17 +162,33 @@ public final class EventDispatcher {
         guard !started else { return }
         started = true
         Task {
-            do {
-                while true {
+            var retryDelay: Duration = .milliseconds(500)
+            while !Task.isCancelled {
+                do {
                     let batch = try await client.request("get_next_event_batch", [], as: EventBatch.self)
-                    if batch.isClosed { return }
+                    retryDelay = .milliseconds(500)
+                    failure = nil
+                    if batch.isClosed {
+                        started = false
+                        return
+                    }
                     for event in batch.events {
                         for handler in handlers.values { handler(event) }
                     }
+                } catch CoreError.responseChannelClosed {
+                    failure = CoreError.responseChannelClosed
+                    started = false
+                    return
+                } catch {
+                    failure = error
+                    do { try await Task.sleep(for: retryDelay) } catch {
+                        started = false
+                        return
+                    }
+                    retryDelay = min(retryDelay * 2, .seconds(10))
                 }
-            } catch {
-                failure = error
             }
+            started = false
         }
     }
 }
